@@ -18,7 +18,6 @@ declare(strict_types=1);
 
 namespace local_activitysetting\reportbuilder\local\entities;
 
-
 use html_writer;
 use lang_string;
 use mod_assign\assign;
@@ -74,7 +73,7 @@ class assignment extends base {
             $this->add_filter($filter);
         }
 
-        $conditions = $this->get_all_filters();
+        $conditions = $this->get_all_conditions();
         foreach ($conditions as $condition) {
             $this->add_condition($condition);
         }
@@ -191,7 +190,7 @@ class assignment extends base {
 
         // Assignment alwaysshowdescription column.
         $columns[] = (new column(
-            'submissionattachments',
+            'alwaysshowdescription',
             new lang_string('alwaysshowdescription', 'mod_assign'),
             $this->get_entity_name()
         ))
@@ -408,8 +407,25 @@ class assignment extends base {
             ))
                 ->add_joins($this->get_joins())
                 ->set_type(column::TYPE_INTEGER)
-                ->set_is_sortable(false)
+                ->set_is_sortable(true)
                 ->add_field("{$assignalias}.markercount", 'markercount')
+                ->add_field("{$assignalias}.markingallocation", 'markingallocation')
+                ->add_callback(static function ($value, $row): string {
+                    return empty($row->markingallocation) ? '' : (string)$value;
+                });
+        }
+
+        // Optional markers column - Since 5.3.
+        if ($CFG->version >= 2026100500) {
+            $columns[] = (new column(
+                'optionalmarkercount',
+                new lang_string('optionalmarkercount', 'mod_assign'),
+                $this->get_entity_name()
+            ))
+                ->add_joins($this->get_joins())
+                ->set_type(column::TYPE_INTEGER)
+                ->set_is_sortable(true)
+                ->add_field("{$assignalias}.optionalmarkercount", 'optionalmarkercount')
                 ->add_field("{$assignalias}.markingallocation", 'markingallocation')
                 ->add_callback(static function ($value, $row): string {
                     return empty($row->markingallocation) ? '' : (string)$value;
@@ -425,7 +441,7 @@ class assignment extends base {
             ))
                 ->add_joins($this->get_joins())
                 ->set_type(column::TYPE_TEXT)
-                ->set_is_sortable(false)
+                ->set_is_sortable(true)
                 ->add_field("{$assignalias}.multimarkmethod", 'multimarkmethod')
                 ->add_field("{$assignalias}.markingallocation", 'markingallocation')
                 ->add_callback(static function (string|null $multimarkmethod, $row): string {
@@ -450,7 +466,7 @@ class assignment extends base {
             ))
                 ->add_joins($this->get_joins())
                 ->set_type(column::TYPE_TEXT)
-                ->set_is_sortable(false)
+                ->set_is_sortable(true)
                 ->add_field("{$assignalias}.multimarkrounding", 'multimarkrounding')
                 ->add_field("{$assignalias}.markingallocation", 'markingallocation')
                 ->add_callback(static function (string|null $multimarkrounding, $row): string {
@@ -603,10 +619,6 @@ class assignment extends base {
         $assignalias = $this->get_table_alias('assign');
         $groupingalias = $this->get_table_alias('groupings');
 
-        $this->add_join("LEFT JOIN {groupings} {$groupingalias}
-                        ON {$groupingalias}.id = {$assignalias}.teamsubmissiongroupingid
-                        AND {$groupingalias}.courseid = {$assignalias}.course");
-
         // Assignment name filter.
         $filters[] = (new filter(
             text::class,
@@ -683,7 +695,7 @@ class assignment extends base {
             'alwaysshowdescription',
             new lang_string('alwaysshowdescription', 'mod_assign'),
             $this->get_entity_name(),
-            "{$assignalias}.nosubmissions"
+            "{$assignalias}.alwaysshowdescription"
         ))
             ->add_joins($this->get_joins());
 
@@ -887,6 +899,18 @@ class assignment extends base {
                 ->add_joins($this->get_joins());
         }
 
+        // Optional markers filter - Since 5.3.
+        if ($CFG->version >= 2026100500) {
+            $filters[] = (new filter(
+                number::class,
+                'optionalmarkercount',
+                new lang_string('optionalmarkercount', 'mod_assign'),
+                $this->get_entity_name(),
+                "CASE WHEN {$assignalias}.markingallocation = 1 THEN {$assignalias}.optionalmarkercount ELSE NULL END"
+            ))
+                ->add_joins($this->get_joins());
+        }
+
         // Multimarkmethod filter, Since 5.2.
         if ($CFG->version >= 2026042000) {
             $filters[] = (new filter(
@@ -1017,14 +1041,12 @@ class assignment extends base {
     }
 
     /**
-     * Return list of all available conditions - not used - same as filters
+     * Returns list of all available filters as conditions.
+     * @return filter[]
      *
-     * @return array
      */
     protected function get_all_conditions(): array {
-
-        $conditions = [];
-
-        return $conditions;
+        // Instead of duplicating the code, just return the filters.
+        return $this->get_all_filters();
     }
 }

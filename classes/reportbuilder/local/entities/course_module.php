@@ -24,6 +24,8 @@ use core_reportbuilder\local\filters\{boolean_select, date, number, select, text
 use core_reportbuilder\local\report\{column, filter};
 use core_reportbuilder\local\entities\base;
 use core_reportbuilder\local\helpers\format;
+use local_activitysetting\reportbuilder\local\filters\ai_action;
+use local_activitysetting\reportbuilder\local\filters\module_selector;
 
 /**
  * Class course_module
@@ -75,7 +77,7 @@ class course_module extends base {
             $this->add_filter($filter);
         }
 
-        $conditions = $this->get_all_filters();
+        $conditions = $this->get_all_conditions();
         foreach ($conditions as $condition) {
             $this->add_condition($condition);
         }
@@ -89,22 +91,23 @@ class course_module extends base {
      * The result is either HTML or plain text based on the download parameter.
      *
      * @param int $cmid
+     * @param int $courseid
+     * @param string|null $availability
      * @return string
      */
-    private static function format_availability($cmid) {
+    private static function format_availability($cmid, int $courseid, ?string $availability): string {
         global $OUTPUT;
 
         // First get the basic course module record.
-        $cm = get_coursemodule_from_id('', $cmid, 0, false, MUST_EXIST);
-        $json = $cm->availability;
+        $json = $availability;
 
         if (empty($json)) {
             return get_string('none', 'core');
         }
 
         // Then get the cm_info object.
-        $modinfo = get_fast_modinfo($cm->course);
-        $cminfo = $modinfo->get_cm($cm->id);
+        $modinfo = get_fast_modinfo($courseid);
+        $cminfo = $modinfo->get_cm($cmid);
 
         try {
             $info = new \core_availability\info_module($cminfo);
@@ -115,7 +118,7 @@ class course_module extends base {
             } else {
                 $notfullhtml = $converted;
             }
-            $html = \core_availability\info::format_info($notfullhtml, $cm->course);
+            $html = \core_availability\info::format_info($notfullhtml, $courseid);
 
             // Remove HTML tags and decode HTML entities.
             $nonhtml = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -344,8 +347,14 @@ class course_module extends base {
             ->set_type(column::TYPE_TEXT)
             ->set_is_sortable(true)
             ->add_field("{$modulealias}.id")
-            ->add_callback(function ($value) {
-                return self::format_availability($value);
+            ->add_field("{$modulealias}.course", "courseid")
+            ->add_field("{$modulealias}.availability", "availability")
+            ->add_callback(function ($value, $row) {
+                return self::format_availability(
+                    $value,
+                    (int) $row->courseid,
+                    $row->availability
+                );
             });
 
         // Course module deletioninprogress.
@@ -381,7 +390,106 @@ class course_module extends base {
             ->add_joins($this->get_joins())
             ->set_type(column::TYPE_TEXT)
             ->set_is_sortable(true)
-            ->add_field("{$modulealias}.lang");
+            ->add_field("{$modulealias}.lang")
+            ->add_callback(function ($value) {
+                if (empty($value)) {
+                    return get_string('forceno', 'core');
+                }
+                $langname = get_string_manager()->get_list_of_translations()[$value] ?? $value;
+                return $langname;
+            });
+
+        // Enable AI tools since Moodle 5.1.
+        if ($CFG->version >= 2025110500) {
+            // We check if the AI system is active site-wide.
+            // We use a try-catch in case the class does not exist.
+            $aienabled = false;
+            try {
+                $aimanager = \core\di::get(\core_ai\manager::class);
+                if (!empty($aimanager->get_provider_instances(['enabled' => 1]))) {
+                    $aienabled = true;
+                }
+            } catch (\Exception $e) {
+                $aienabled = false;
+            }
+
+            if ($aienabled) {
+                    $columns[] = (new column(
+                        'enableaitools',
+                        new lang_string('enableaitoolsincourseactivity', 'ai'),
+                        $this->get_entity_name()
+                    ))
+                    ->add_joins($this->get_joins())
+                    ->set_type(column::TYPE_BOOLEAN)
+                    ->set_is_sortable(true)
+                    ->add_field("{$modulealias}.enableaitools")
+                    ->add_callback(function ($value) {
+                        // Mirror Moodle core: NULL is treated as YES (1).
+                        return format::boolean_as_text($value ?? true);
+                    });
+            }
+        }
+
+        // Which AI tools are enabled for this course module. Since Moodle 5.1.
+        if ($CFG->version >= 2025110500) {
+            // We check if the AI system is active site-wide.
+            // We use a try-catch in case the class does not exist.
+            $aienabled = false;
+            try {
+                $aimanager = \core\di::get(\core_ai\manager::class);
+                if (!empty($aimanager->get_provider_instances(['enabled' => 1]))) {
+                    $aienabled = true;
+                }
+            } catch (\Exception $e) {
+                $aienabled = false;
+            }
+
+            if ($aienabled) {
+                    $columns[] = (new column(
+                        'enabledaiactions',
+                        new lang_string('enabledaiactions', 'local_activitysetting'),
+                        $this->get_entity_name()
+                    ))
+                    ->add_joins($this->get_joins())
+                    ->set_type(column::TYPE_TEXT)
+                    ->set_is_sortable(true)
+                    ->add_field("{$modulealias}.enabledaiactions")
+                    ->add_field("{$modulealias}.enableaitools", "enableaitools")
+                    ->add_callback(function ($value, $row) {
+                        // If AI tools are not enabled, we return a message indicating that.
+                        $enableaitools = ($row->enableaitools ?? true); // Mirror Moodle core: NULL is treated as YES (1).
+                        if (!$enableaitools) {
+                            return get_string('none');
+                        }
+
+                        // If the value is empty, we return a message indicating that all actions are enabled.
+                        if (empty($value)) {
+                            return get_string('allaiactionsenabled', 'local_activitysetting');
+                        }
+
+                        $actions = json_decode($value, true);
+                        if (!is_array($actions)) {
+                            return $value;
+                        }
+
+                        $formatted = [];
+                        foreach ($actions as $actionkey => $isenabled) {
+                            // Attempt to find a string for the action.
+                            $label = get_string('action_' . $actionkey, 'core_ai');
+
+                            // If translation fails, just clean up the key name.
+                            if ($label === 'action_' . $actionkey) {
+                                $label = str_replace('_', ' ', $actionkey);
+                            }
+
+                            $status = $isenabled ? get_string('yes') : get_string('no');
+                            $formatted[] = "$label: $status";
+                        }
+
+                        return implode('; ', $formatted);
+                    });
+            }
+        }
 
         // Course module URL.
         $columns[] = (new column(
@@ -434,7 +542,7 @@ class course_module extends base {
      */
     protected function get_all_filters(): array {
 
-        global $DB;
+        global $DB, $CFG;
 
         $filters = [];
 
@@ -443,10 +551,6 @@ class course_module extends base {
         $this->add_join("JOIN {modules} {$modalias}
                         ON {$modalias}.id = {$modulealias}.module");
         $groupingalias = $this->get_table_alias('groupings');
-
-        $this->add_join("LEFT JOIN {groupings} {$groupingalias}
-                        ON {$groupingalias}.id = {$modulealias}.groupingid
-                        AND {$groupingalias}.courseid = {$modulealias}.course");
 
         // General filters
         // Course module visible.
@@ -579,6 +683,21 @@ class course_module extends base {
         ))
             ->add_joins($this->get_joins());
 
+        // Course module availability filter.
+        $filters[] = (new filter(
+            text::class,
+            'availability',
+            new lang_string('accessrestrictions', 'availability'),
+            $this->get_entity_name(),
+            "{$modulealias}.availability"
+        ))
+            ->add_joins($this->get_joins())
+            ->set_limited_operators([
+                text::ANY_VALUE,
+                text::IS_EMPTY,
+                text::IS_NOT_EMPTY,
+            ]);
+
         // Course module deletioninprogress.
         $filters[] = (new filter(
             boolean_select::class,
@@ -608,11 +727,57 @@ class course_module extends base {
             "{$modulealias}.lang"
         ))
             ->add_joins($this->get_joins())
-            ->set_options([
-                get_string_manager()->get_list_of_translations(),
-            ]);
+            ->set_options(['' => get_string('forceno')] + get_string_manager()->get_list_of_translations());
 
-        // Course module plugin type.
+        // Enable AI tools filter since Moodle 5.1.
+        if ($CFG->version >= 2025110500) {
+            $aienabled = false;
+            try {
+                $aimanager = \core\di::get(\core_ai\manager::class);
+                if (!empty($aimanager->get_provider_instances(['enabled' => 1]))) {
+                    $aienabled = true;
+                }
+            } catch (\Exception $e) {
+                $aienabled = false;
+            }
+
+            if ($aienabled) {
+                $filters[] = (new filter(
+                    boolean_select::class,
+                    'enableaitools',
+                    new lang_string('enableaitoolsincourseactivity', 'ai'),
+                    $this->get_entity_name(),
+                    "COALESCE({$modulealias}.enableaitools, 1)" // Changed 0 to 1 to mirror Moodle core logic.
+                ))
+                    ->add_joins($this->get_joins());
+            }
+        }
+
+        // Enabled AI actions filter.
+        if ($CFG->version >= 2025110500) {
+            $aienabled = false;
+            try {
+                $aimanager = \core\di::get(\core_ai\manager::class);
+                if (!empty($aimanager->get_provider_instances(['enabled' => 1]))) {
+                    $aienabled = true;
+                }
+            } catch (\Exception $e) {
+                $aienabled = false;
+            }
+
+            if ($aienabled) {
+                $filters[] = (new filter(
+                    ai_action::class, // Use the custom filter class here.
+                    'enabledaiactions',
+                    new lang_string('enabledaiactions', 'local_activitysetting'),
+                    $this->get_entity_name(),
+                    "{$modulealias}.enabledaiactions"
+                ))
+                    ->add_joins($this->get_joins());
+            }
+        }
+
+        // Course module plugin type filter to keep.
         $filters[] = (new filter(
             text::class,
             'modulename',
@@ -622,19 +787,26 @@ class course_module extends base {
         ))
             ->add_joins($this->get_joins());
 
+        // Course module plugin type multiselect.
+        $filters[] = (new filter(
+            module_selector::class,
+            'selectmodulename',
+            new lang_string('selectmodulename', 'local_activitysetting'),
+            $this->get_entity_name(),
+            "{$modalias}.id"
+        ))
+            ->add_joins($this->get_joins());
+
         return $filters;
     }
 
     /**
-     * Return list of all available conditions - not used - same as filters
-     *
-     * @return array
+     * Returns list of all available filters as conditions.
+     * @return filter[]
      *
      */
     protected function get_all_conditions(): array {
-
-        $conditions = [];
-
-        return $conditions;
+        // Instead of duplicating the code, just return the filters.
+        return $this->get_all_filters();
     }
 }

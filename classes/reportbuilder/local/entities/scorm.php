@@ -19,18 +19,15 @@ declare(strict_types=1);
 namespace local_activitysetting\reportbuilder\local\entities;
 
 use lang_string;
-use question_engine;
-use core_reportbuilder\local\filters\{boolean_select, date, duration, text, select, number};
+use core_reportbuilder\local\filters\{boolean_select, date, text, select, number};
 use core_reportbuilder\local\report\{column, filter};
 use core_reportbuilder\local\entities\base;
 use core_reportbuilder\local\helpers\format;
-use mod_quiz\question\display_options;
-use tool_brickfield\local\areas\mod_choice\option;
 
 /**
- * Class quiz
+ * Class scorm
  *
- * This entity represents a quiz activity setting in the report.
+ * This entity represents a SCORM activity setting in the report.
  *
  * @package    local_activitysetting
  * @copyright  2025 Ferenc 'Frank' Lengyel
@@ -70,7 +67,7 @@ class scorm extends base {
             $this->add_filter($filter);
         }
 
-        $conditions = $this->get_all_filters();
+        $conditions = $this->get_all_conditions();
         foreach ($conditions as $condition) {
             $this->add_condition($condition);
         }
@@ -202,7 +199,7 @@ class scorm extends base {
             $this->get_entity_name()
         ))
             ->set_type(column::TYPE_TEXT)
-            ->set_is_sortable(false)
+            ->set_is_sortable(true)
             ->add_joins($this->get_joins())
             ->add_field("{$scormalias}.options");
 
@@ -796,5 +793,15 @@ class scorm extends base {
             ->add_joins($this->get_joins());
 
         return $filters;
+    }
+
+    /**
+     * Returns list of all available filters as conditions.
+     * @return filter[]
+     *
+     */
+    protected function get_all_conditions(): array {
+        // Instead of duplicating the code, just return the filters.
+        return $this->get_all_filters();
     }
 }

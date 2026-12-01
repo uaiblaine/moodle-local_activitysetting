@@ -3,7 +3,11 @@ moodle-local-activitysetting
 
 A collection of report sources for Custom Reports (ReportBuilder) to see activity settings.
 
-[![Moodle Plugin CI](https://github.com/lengyelke/moodle-local_activitysetting/actions/workflows/main-moodle.yml/badge.svg)](https://github.com/lengyelke/moodle-local_activitysetting/actions/workflows/main-moodle.yml)
+[![Moodle Plugin CI v5.3](https://github.com/lengyelke/moodle-local_activitysetting/actions/workflows/Moodle%20plugin%20v5.3.yml/badge.svg)](https://github.com/lengyelke/moodle-local_activitysetting/actions/workflows/Moodle%20plugin%20v5.3.yml)
+[![Moodle Plugin CI v5.2](https://github.com/lengyelke/moodle-local_activitysetting/actions/workflows/Moodle%20plugin%20v5.2.yml/badge.svg)](https://github.com/lengyelke/moodle-local_activitysetting/actions/workflows/Moodle%20plugin%20v5.2.yml)
+[![Moodle Plugin CI v5.1](https://github.com/lengyelke/moodle-local_activitysetting/actions/workflows/Moodle%20plugin%20v5.1.yml/badge.svg)](https://github.com/lengyelke/moodle-local_activitysetting/actions/workflows/Moodle%20plugin%20v5.1.yml)
+[![Moodle Plugin CI v5.0](https://github.com/lengyelke/moodle-local_activitysetting/actions/workflows/Moodle%20plugin%20v5.0.yml/badge.svg)](https://github.com/lengyelke/moodle-local_activitysetting/actions/workflows/Moodle%20plugin%20v5.0.yml)
+[![Moodle Plugin CI v4.5](https://github.com/lengyelke/moodle-local_activitysetting/actions/workflows/Moodle%20plugin%20v4.5.yml/badge.svg)](https://github.com/lengyelke/moodle-local_activitysetting/actions/workflows/Moodle%20plugin%20v4.5.yml)
 
 Requirements
 ------------
@@ -47,10 +51,11 @@ You need to know the corresponding database tables and the meaning of their colu
 
 Entities included
 -------------------
-- Shared or common entities
+- **Shared** or common entities
   - Course Section (course_sections)
   - Course Module (course_modules)
-  - Grade Item (grade_items) including Gradebook Category Path
+  - Grade Item (grade_items)
+  - Gradebook Category (grade_categories + grade_items) including Gradebook Category Path
 - Activity related entities
   -   Assignment (mod_assign)
   -   Forum (mod_forum)
@@ -60,14 +65,15 @@ Entities included
 Datasources included
 --------------------
 Every activity specific data source comes with information about the course (core Moodle), course category (core Moodle),
-course section, course modules and grade items.
+course section, course modules, grade items and gradebook categories.
 
--   Assignments ( = mod_assign + course + course_categories + all shared entities)
--   Forums ( = mod_forum + course + course_categories + all shared entities)
--   Quizzes ( = mod_quiz + course + course_categories + all shared entities)
--   SCORMs ( = mod_scorm + course + course_categories + all shared entities)
--   Course Modules ( = course_modules + course + course_categories + grade_items)
+-   Assignments ( = mod_assign + course + course_categories + all shared entities + tags)
+-   Forums ( = mod_forum + course + course_categories + all shared entities + tags)
+-   Quizzes ( = mod_quiz + course + course_categories + all shared entities + tags)
+-   SCORMs ( = mod_scorm + course + course_categories + all shared entities + tags)
+-   Course Modules ( = course_modules + course + course_categories + grade_items + all shared entities + tags)
 -   Course Sections ( = course_sections + course + course_categories)
+-   Gradebook Categories ( = grade_categories + course + course_categories + grade_items)
 
 Changelog
 ---------
