@@ -27,9 +27,11 @@ use local_activitysetting\reportbuilder\local\entities\course_module;
 use local_activitysetting\reportbuilder\local\entities\grade_item;
 use local_activitysetting\reportbuilder\local\entities\course_section;
 use local_activitysetting\reportbuilder\local\helpers\activity_link_column_helper;
+use local_activitysetting\reportbuilder\local\entities\grade_category;
+use core_tag\reportbuilder\local\entities\tag;
 
 /**
- * Assignmnent settings datasource
+ * Assignment settings datasource
  *
  * @package    local_activitysetting
  * @copyright  2025 Ferenc 'Frank' Lengyel - lengyelke@gmail.com
@@ -88,8 +90,8 @@ class assignments extends datasource {
         $coursemoduleentity = new course_module();
         $coursemodulealias = $coursemoduleentity->get_table_alias('course_modules');
         $coursemoduleentity->add_joins($courseentity->get_joins());
-        $coursemodulejoin = "JOIN {course_modules} $coursemodulealias ON $assignalias.id = $coursemodulealias.instance
-                            and $coursemodulealias.module = (SELECT id FROM {modules} WHERE name = 'assign')";
+        $coursemodulejoin = "JOIN {course_modules} $coursemodulealias ON $coursemodulealias.instance = $assignalias.id
+                             JOIN {modules} m ON m.id = $coursemodulealias.module AND m.name = 'assign'";
         $this->add_entity($coursemoduleentity->add_join($coursemodulejoin));
 
         // Add the course section entity.
@@ -109,6 +111,15 @@ class assignments extends datasource {
                             AND $gradeitemalias.itemmodule = 'assign'";
         $this->add_entity($gradeitementity->add_join($gradeitemjoin));
 
+        // Add the grade category entity.
+        $gradecategoryentity = new grade_category();
+        $gradecategoryalias = $gradecategoryentity->get_table_alias('grade_categories');
+        $gradecategoryentity->add_joins($courseentity->get_joins());
+        $gradecategoryentity->add_joins($gradeitementity->get_joins());
+        $gradecategoryjoin = "LEFT JOIN {grade_categories} $gradecategoryalias
+                                ON $gradecategoryalias.id = $gradeitemalias.categoryid";
+        $this->add_entity($gradecategoryentity->add_join($gradecategoryjoin));
+
         $this->add_column(
             activity_link_column_helper::create_name_with_link_column(
                 'assignmentnamewithlink',
@@ -121,6 +132,11 @@ class assignments extends datasource {
                 '/mod/assign/view.php'
             )
         );
+
+        $tagentity = new tag();
+        $this->add_entity($tagentity->add_joins(
+            $tagentity->get_tag_joins('core', 'course_modules', "{$coursemodulealias}.id")
+        ));
 
         $this->add_all_from_entities();
     }

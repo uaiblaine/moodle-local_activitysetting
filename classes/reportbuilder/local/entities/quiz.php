@@ -25,7 +25,6 @@ use core_reportbuilder\local\report\{column, filter};
 use core_reportbuilder\local\entities\base;
 use core_reportbuilder\local\helpers\format;
 use mod_quiz\question\display_options;
-use tool_httpsreplace\form;
 
 /**
  * Class quiz
@@ -71,7 +70,7 @@ class quiz extends base {
             $this->add_filter($filter);
         }
 
-        $conditions = $this->get_all_filters();
+        $conditions = $this->get_all_conditions();
         foreach ($conditions as $condition) {
             $this->add_condition($condition);
         }
@@ -122,6 +121,20 @@ class quiz extends base {
             ->add_field("{$quizalias}.timeopen")
             ->add_callback([format::class, 'userdate']);
 
+        // Quiz due date, since Moodle 5.3.
+        if ($CFG->version >= 2026100500) {
+            $columns[] = (new column(
+                'quizduedate',
+                new lang_string('duedate', 'mod_quiz'),
+                $this->get_entity_name()
+            ))
+                ->set_type(column::TYPE_TIMESTAMP)
+                ->set_is_sortable(true)
+                ->add_joins($this->get_joins())
+                ->add_field("{$quizalias}.duedate")
+                ->add_callback([format::class, 'userdate']);
+        }
+
         // Close quiz.
         $columns[] = (new column(
             'quizclose',
@@ -140,7 +153,7 @@ class quiz extends base {
             new lang_string('timelimit', 'mod_quiz'),
             $this->get_entity_name()
         ))
-            ->set_type(column::TYPE_TIMESTAMP)
+            ->set_type(column::TYPE_INTEGER)
             ->set_is_sortable(true)
             ->add_joins($this->get_joins())
             ->add_field("{$quizalias}.timelimit")
@@ -177,7 +190,7 @@ class quiz extends base {
             new lang_string('graceperiod', 'mod_quiz'),
             $this->get_entity_name()
         ))
-            ->set_type(column::TYPE_TIMESTAMP)
+            ->set_type(column::TYPE_INTEGER)
             ->set_is_sortable(true)
             ->add_joins($this->get_joins())
             ->add_field("{$quizalias}.graceperiod")
@@ -643,6 +656,8 @@ class quiz extends base {
             ->add_joins($this->get_joins())
             ->add_field("{$quizaccessalias}.requiresafeexambrowser")
             ->add_callback(static function (?int $requiresafeexambrowser): string {
+                // Treat null as 0 (No).
+                $val = $requiresafeexambrowser ?? 0;
                 $types = [
                     0 => new lang_string('no'),
                     1 => new lang_string('seb_use_manually', 'quizaccess_seb'),
@@ -650,17 +665,11 @@ class quiz extends base {
                     3 => new lang_string('seb_use_upload', 'quizaccess_seb'),
                     4 => new lang_string('seb_use_client', 'quizaccess_seb'),
                 ];
-                return (string) (
-                    $types[$requiresafeexambrowser]
-                    ?? ($requiresafeexambrowser === null
-                        ? get_string('notset', 'local_activitysetting')
-                        : get_string('unknown', 'local_activitysetting')
-                    )
-                );
+                return (string) ($types[$val] ?? get_string('unknown', 'local_activitysetting'));
             });
 
         // Safe Exam Browser Yes/No fields.
-        $columns[] = (new column(
+        $sebconfigyesnocolumn = (new column(
             'safeexambrowserconfigyesno',
             new lang_string('sebconfigyesno', 'local_activitysetting'),
             $this->get_entity_name()
@@ -683,60 +692,82 @@ class quiz extends base {
             ->add_field("{$quizaccessalias}.muteonstartup", "muteonstartup")
             ->add_field("{$quizaccessalias}.allowcapturecamera", "allowcapturecamera")
             ->add_field("{$quizaccessalias}.allowcapturemicrophone", "allowcapturemicrophone")
-            ->add_field("{$quizaccessalias}.filterembeddedcontent", "filterembeddedcontent")
+            ->add_field("{$quizaccessalias}.filterembeddedcontent", "filterembeddedcontent");
 
-            ->add_callback(function ($value, $row) use ($quizaccessalias): string {
-                $options = [];
-                if ($row->showsebdownloadlink) {
-                    $options[] = get_string('seb_showsebdownloadlink', 'quizaccess_seb');
-                }
-                if ($row->userconfirmquit) {
-                    $options[] = get_string('seb_userconfirmquit', 'quizaccess_seb');
-                }
-                if ($row->allowuserquitseb) {
-                    $options[] = get_string('seb_allowuserquitseb', 'quizaccess_seb');
-                }
-                if ($row->allowreloadinexam) {
-                    $options[] = get_string('seb_allowreloadinexam', 'quizaccess_seb');
-                }
-                if ($row->showsebtaskbar) {
-                    $options[] = get_string('seb_showsebtaskbar', 'quizaccess_seb');
-                }
-                if ($row->showsebtaskbar && $row->showreloadbutton) {
-                    $options[] = get_string('seb_showreloadbutton', 'quizaccess_seb');
-                }
-                if ($row->showsebtaskbar && $row->showtime) {
-                    $options[] = get_string('seb_showtime', 'quizaccess_seb');
-                }
-                if ($row->showsebtaskbar && $row->showkeyboardlayout) {
-                    $options[] = get_string('seb_showkeyboardlayout', 'quizaccess_seb');
-                }
-                if ($row->showsebtaskbar && $row->showwificontrol) {
-                    $options[] = get_string('seb_showwificontrol', 'quizaccess_seb');
-                }
-                if ($row->enableaudiocontrol) {
-                    $options[] = get_string('seb_enableaudiocontrol', 'quizaccess_seb');
-                }
-                if ($row->enableaudiocontrol && $row->muteonstartup) {
-                    $options[] = get_string('seb_muteonstartup', 'quizaccess_seb');
-                }
-                if ($row->allowcapturecamera) {
-                    $options[] = get_string('seb_allowcapturecamera', 'quizaccess_seb');
-                }
-                if ($row->allowcapturemicrophone) {
-                    $options[] = get_string('seb_allowcapturemicrophone', 'quizaccess_seb');
-                }
-                if ($row->allowspellchecking) {
-                    $options[] = get_string('seb_allowspellchecking', 'quizaccess_seb');
-                }
-                if ($row->activateurlfiltering) {
-                    $options[] = get_string('seb_activateurlfiltering', 'quizaccess_seb');
-                }
-                if ($row->activateurlfiltering && $row->filterembeddedcontent) {
-                    $options[] = get_string('seb_filterembeddedcontent', 'quizaccess_seb');
-                }
-                return $options ? implode('; ', $options) : get_string('none');
-            });
+        // Screen capture was added to Safe Exam Browser settings in Moodle 5.2.
+        if ($CFG->version >= 2026042000) {
+            $sebconfigyesnocolumn->add_field("{$quizaccessalias}.allowscreencapture", "allowscreencapture");
+        }
+
+        $columns[] = $sebconfigyesnocolumn->add_callback(function ($value, $row) use ($quizaccessalias, $CFG): string {
+            $options = [];
+            if ($row->showsebdownloadlink) {
+                $options[] = get_string('seb_showsebdownloadlink', 'quizaccess_seb');
+            }
+            if ($row->userconfirmquit) {
+                $options[] = get_string('seb_userconfirmquit', 'quizaccess_seb');
+            }
+            if ($row->allowuserquitseb) {
+                $options[] = get_string('seb_allowuserquitseb', 'quizaccess_seb');
+            }
+            if ($row->allowreloadinexam) {
+                $options[] = get_string('seb_allowreloadinexam', 'quizaccess_seb');
+            }
+            if ($row->showsebtaskbar) {
+                $options[] = get_string('seb_showsebtaskbar', 'quizaccess_seb');
+            }
+            if ($row->showsebtaskbar && $row->showreloadbutton) {
+                $options[] = get_string('seb_showreloadbutton', 'quizaccess_seb');
+            }
+            if ($row->showsebtaskbar && $row->showtime) {
+                $options[] = get_string('seb_showtime', 'quizaccess_seb');
+            }
+            if ($row->showsebtaskbar && $row->showkeyboardlayout) {
+                $options[] = get_string('seb_showkeyboardlayout', 'quizaccess_seb');
+            }
+            if ($row->showsebtaskbar && $row->showwificontrol) {
+                $options[] = get_string('seb_showwificontrol', 'quizaccess_seb');
+            }
+            if ($row->enableaudiocontrol) {
+                $options[] = get_string('seb_enableaudiocontrol', 'quizaccess_seb');
+            }
+            if ($row->enableaudiocontrol && $row->muteonstartup) {
+                $options[] = get_string('seb_muteonstartup', 'quizaccess_seb');
+            }
+            if ($row->allowcapturecamera) {
+                $options[] = get_string('seb_allowcapturecamera', 'quizaccess_seb');
+            }
+            if ($row->allowcapturemicrophone) {
+                $options[] = get_string('seb_allowcapturemicrophone', 'quizaccess_seb');
+            }
+            if ($row->allowspellchecking) {
+                $options[] = get_string('seb_allowspellchecking', 'quizaccess_seb');
+            }
+            if ($row->activateurlfiltering) {
+                $options[] = get_string('seb_activateurlfiltering', 'quizaccess_seb');
+            }
+            if ($row->activateurlfiltering && $row->filterembeddedcontent) {
+                $options[] = get_string('seb_filterembeddedcontent', 'quizaccess_seb');
+            }
+            if ($CFG->version >= 2026042000 && !empty($row->allowscreencapture)) {
+                $options[] = get_string('seb_allowscreencapture', 'quizaccess_seb');
+            }
+            return $options ? implode('; ', $options) : get_string('none');
+        });
+
+        // Safe Exam Browser numeric fields.
+        // SEB Maximum allowed displays - Since Moodle 5.3.
+        if ($CFG->version >= 2026100500) {
+            $columns[] = (new column(
+                'alloweddisplaysmaxnumber',
+                new lang_string('seb_alloweddisplaysmaxnumber', 'quizaccess_seb'),
+                $this->get_entity_name()
+            ))
+                ->set_type(column::TYPE_INTEGER)
+                ->set_is_sortable(true)
+                ->add_joins($this->get_joins())
+                ->add_field("{$quizaccessalias}.alloweddisplaysmaxnumber");
+        }
 
         // Safe Exam Browser Text fields.
         // Quit password.
@@ -972,8 +1003,6 @@ class quiz extends base {
         $quizalias = $this->get_table_alias('quiz');
         $quizaccessalias = $this->get_table_alias('quizaccess_seb_quizsettings');
 
-        $this->add_join("LEFT JOIN {quizaccess_seb_quizsettings} $quizaccessalias ON $quizaccessalias.quizid = $quizalias.id");
-
         $filters = [];
 
         // Quiz name filter.
@@ -995,6 +1024,18 @@ class quiz extends base {
             "{$quizalias}.timeopen"
         ))
             ->add_joins($this->get_joins());
+
+        // Quiz duedate filter.
+        if ($CFG->version >= 2026100500) {
+            $filters[] = (new filter(
+                date::class,
+                'quizduedate',
+                new lang_string('duedate', 'mod_quiz'),
+                $this->get_entity_name(),
+                "{$quizalias}.duedate"
+            ))
+                ->add_joins($this->get_joins());
+        }
 
         // Close quiz filter.
         $filters[] = (new filter(
@@ -1226,7 +1267,8 @@ class quiz extends base {
             'safeexambrowser',
             new lang_string('seb_requiresafeexambrowser', 'quizaccess_seb'),
             $this->get_entity_name(),
-            "{$quizaccessalias}.requiresafeexambrowser"
+            // Treat null as 0 for the filter, so that quizzes without SEB settings are included in the "No" option.
+            "COALESCE({$quizaccessalias}.requiresafeexambrowser, 0)"
         ))
             ->add_joins($this->get_joins())
             ->set_options([
@@ -1236,6 +1278,18 @@ class quiz extends base {
                 3 => get_string('seb_use_upload', 'quizaccess_seb'),
                 4 => get_string('seb_use_client', 'quizaccess_seb'),
             ]);
+
+        // SEB Maximum allowed displays filter. Since Moodle 5.3.
+        if ($CFG->version >= 2026100500) {
+            $filters[] = (new filter(
+                number::class,
+                'alloweddisplaysmaxnumber',
+                new lang_string('seb_alloweddisplaysmaxnumber', 'quizaccess_seb'),
+                $this->get_entity_name(),
+                "{$quizaccessalias}.alloweddisplaysmaxnumber"
+            ))
+                ->add_joins($this->get_joins());
+        }
 
         // Require password filter.
         $filters[] = (new filter(
@@ -1324,5 +1378,15 @@ class quiz extends base {
             ->add_joins($this->get_joins());
 
         return $filters;
+    }
+
+    /**
+     * Returns list of all available filters as conditions.
+     * @return filter[]
+     *
+     */
+    protected function get_all_conditions(): array {
+        // Instead of duplicating the code, just return the filters.
+        return $this->get_all_filters();
     }
 }
