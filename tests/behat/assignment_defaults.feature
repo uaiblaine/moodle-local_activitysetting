@@ -44,8 +44,8 @@ Feature: Testing assignment_defaults in local_activitysetting
     And the following "activities" exist:
       | activity | name          | intro       | course | idnumber | section |
       | assign   | Test assign 1 | Assign desc | C1     | assign1  | 1       |
-      | assign   | Test assign 2 | Assign desc | C1     | assign1  | 1       |
-      | assign   | Test assign 3 | Assign desc | C2     | assign1  | 1       |
+      | assign   | Test assign 2 | Assign desc | C1     | assign2  | 1       |
+      | assign   | Test assign 3 | Assign desc | C2     | assign3  | 1       |
       | forum    | Test forum    | Forum desc  | C1     | forum1   | 2       |
       | quiz     | Test quiz     | Quiz desc   | C1     | quiz1    | 3       |
     And the following "activity" exists:
