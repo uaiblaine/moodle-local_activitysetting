@@ -182,11 +182,11 @@ Feature: Basic tests for Activity Setting Report
     And I click on "Save" "button" in the "New report" "dialogue"
     And I set the field "Search" in the "[data-region=sidebar-menu]" "css_element" to "Category path"
     Then I should see "Category path" in the "[data-region=sidebar-menu]" "css_element"
-    And I click on "Category path'" "link"
+    And I click on "Add column 'Category path'" "link"
     And I should see "Category path" in the "reportbuilder-table" "table"
     And I set the field "Search" in the "[data-region=sidebar-menu]" "css_element" to "Course full name with link"
     Then I should see "Course full name with link" in the "[data-region=sidebar-menu]" "css_element"
-    And I click on "Course full name with link'" "link"
+    And I click on "Add column 'Course full name with link'" "link"
     And I should see "Course full name with link" in the "reportbuilder-table" "table"
 
   @javascript
