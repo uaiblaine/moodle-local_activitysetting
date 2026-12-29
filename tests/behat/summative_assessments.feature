@@ -44,16 +44,16 @@ Feature: Testing summative_assessments in local_activitysetting
       | Course 2         | Category 1    | Formative     | 2                        | [Default] / Formative   | 3          |
     When I click on "Filters" "button"
     And I set the following fields in the "Category Name" "core_reportbuilder > Filter" to these values:
-      | grade_category:fullname_operator | Contains  |
-      | grade_category:fullname_value    | Summative |
+      | Category Name operator | Contains  |
+      | Category Name value    | Summative |
     And I click on "Apply" "button"
     Then the following should exist in the "reportbuilder-table" table:
       | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path | Sort order |
       | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          |
       | Course 2         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          |
     And I set the following fields in the "Category Name" "core_reportbuilder > Filter" to these values:
-      | grade_category:fullname_operator | Does not contain |
-      | grade_category:fullname_value    | Summative        |
+      | Category Name operator | Does not contain |
+      | Category Name value    | Summative        |
     And I click on "Apply" "button"
     Then the following should exist in the "reportbuilder-table" table:
       | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path | Sort order |
