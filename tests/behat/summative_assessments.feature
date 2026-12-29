@@ -7,21 +7,21 @@ Feature: Testing summative_assessments in local_activitysetting
       | Course 1 | C1        | 0        | topics | 3           |
       | Course 2 | C2        | 0        | topics | 3           |
     And the following "grade categories" exist:
-      | fullname  | course |
-      | Summative | C1     |
-      | Formative | C1     |
-      | Summative | C2     |
-      | Formative | C2     |
+      | fullname     | course |
+      | Summative C1 | C1     |
+      | Formative C1 | C1     |
+      | Summative C2 | C2     |
+      | Formative C2 | C2     |
     And the following "activities" exist:
       | activity | name                | intro       | course | idnumber | section | gradecategory |
-      | assign   | Summative assign 11 | Assign desc | C1     | assign11 | 2       | Summative     |
-      | assign   | Summative assign 12 | Assign desc | C1     | assign12 | 2       | Summative     |
-      | assign   | Formative assign 13 | Assign desc | C1     | assign13 | 2       | Formative     |
-      | quiz     | Summative quiz 1    | Quiz desc   | C1     | quiz1    | 3       | Summative     |
-      | assign   | Summative assign 21 | Assign desc | C2     | assign21 | 2       | Summative     |
-      | assign   | Summative assign 22 | Assign desc | C2     | assign22 | 2       | Summative     |
-      | assign   | Formative assign 23 | Assign desc | C2     | assign23 | 2       | Formative     |
-      | quiz     | Summative quiz 2    | Quiz desc   | C2     | quiz2    | 3       | Summative     |
+      | assign   | Summative assign 11 | Assign desc | C1     | assign11 | 2       | Summative C1  |
+      | assign   | Summative assign 12 | Assign desc | C1     | assign12 | 2       | Summative C1  |
+      | assign   | Formative assign 13 | Assign desc | C1     | assign13 | 2       | Formative C1  |
+      | quiz     | Summative quiz 1    | Quiz desc   | C1     | quiz1    | 3       | Summative C1  |
+      | assign   | Summative assign 21 | Assign desc | C2     | assign21 | 2       | Summative C2  |
+      | assign   | Summative assign 22 | Assign desc | C2     | assign22 | 2       | Summative C2  |
+      | assign   | Formative assign 23 | Assign desc | C2     | assign23 | 2       | Formative C2  |
+      | quiz     | Summative quiz 2    | Quiz desc   | C2     | quiz2    | 3       | Summative C2  |
     And I log in as "admin"
     And I change window size to "large"
 
@@ -34,33 +34,34 @@ Feature: Testing summative_assessments in local_activitysetting
       | Include default setup | 1                           |
     And I click on "Save" "button" in the "New report" "dialogue"
     When I click on "Preview" "button"
+    # And I pause
     Then the following should exist in the "reportbuilder-table" table:
-      | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path | Sort order |
-      | Course 1         | Category 1    | [Default]     | 1                        | [Default]               | 1          |
-      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          |
-      | Course 1         | Category 1    | Formative     | 2                        | [Default] / Formative   | 3          |
-      | Course 2         | Category 1    | [Default]     | 1                        | [Default]               | 1          |
-      | Course 2         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          |
-      | Course 2         | Category 1    | Formative     | 2                        | [Default] / Formative   | 3          |
+      | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path  | Sort order |
+      | Course 1         | Category 1    | [Default]     | 1                        | [Default]                | 1          |
+      | Course 1         | Category 1    | Summative C1  | 2                        | [Default] / Summative C1 | 2          |
+      | Course 1         | Category 1    | Formative C1  | 2                        | [Default] / Formative C1 | 3          |
+      | Course 2         | Category 1    | [Default]     | 1                        | [Default]                | 1          |
+      | Course 2         | Category 1    | Summative C2  | 2                        | [Default] / Summative C2 | 2          |
+      | Course 2         | Category 1    | Formative C2  | 2                        | [Default] / Formative C2 | 3          |
     When I click on "Filters" "button"
     And I set the following fields in the "Category Name" "core_reportbuilder > Filter" to these values:
       | Category Name operator | Contains  |
       | Category Name value    | Summative |
     And I click on "Apply" "button"
     Then the following should exist in the "reportbuilder-table" table:
-      | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path | Sort order |
-      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          |
-      | Course 2         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          |
+      | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path  | Sort order |
+      | Course 1         | Category 1    | Summative C1  | 2                        | [Default] / Summative C1 | 2          |
+      | Course 2         | Category 1    | Summative C2  | 2                        | [Default] / Summative C2 | 2          |
     And I set the following fields in the "Category Name" "core_reportbuilder > Filter" to these values:
       | Category Name operator | Does not contain |
       | Category Name value    | Summative        |
     And I click on "Apply" "button"
     Then the following should exist in the "reportbuilder-table" table:
-      | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path | Sort order |
-      | Course 1         | Category 1    | [Default]     | 1                        | [Default]               | 1          |
-      | Course 1         | Category 1    | Formative     | 2                        | [Default] / Formative   | 3          |
-      | Course 2         | Category 1    | [Default]     | 1                        | [Default]               | 1          |
-      | Course 2         | Category 1    | Formative     | 2                        | [Default] / Formative   | 3          |
+      | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path  | Sort order |
+      | Course 1         | Category 1    | [Default]     | 1                        | [Default]                | 1          |
+      | Course 1         | Category 1    | Formative C1  | 2                        | [Default] / Formative C1 | 3          |
+      | Course 2         | Category 1    | [Default]     | 1                        | [Default]                | 1          |
+      | Course 2         | Category 1    | Formative C2  | 2                        | [Default] / Formative C2 | 3          |
 
   Scenario: Manually added Depth filter
     When I navigate to "Reports > Report builder > Custom reports" in site administration
@@ -89,11 +90,11 @@ Feature: Testing summative_assessments in local_activitysetting
       | Gradebook Category Depth value    | 2           |
     And I click on "Apply" "button"
     Then the following should exist in the "reportbuilder-table" table:
-      | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path | Sort order |
-      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          |
-      | Course 1         | Category 1    | Formative     | 2                        | [Default] / Formative   | 3          |
-      | Course 2         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          |
-      | Course 2         | Category 1    | Formative     | 2                        | [Default] / Formative   | 3          |
+      | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path  | Sort order |
+      | Course 1         | Category 1    | Summative C1  | 2                        | [Default] / Summative C1 | 2          |
+      | Course 1         | Category 1    | Formative C1  | 2                        | [Default] / Formative C1 | 3          |
+      | Course 2         | Category 1    | Summative C2  | 2                        | [Default] / Summative C2 | 2          |
+      | Course 2         | Category 1    | Formative C2  | 2                        | [Default] / Formative C2 | 3          |
 
   Scenario: Manually added Item Name column and filter
     When I navigate to "Reports > Report builder > Custom reports" in site administration
@@ -112,58 +113,57 @@ Feature: Testing summative_assessments in local_activitysetting
     And "Added filter 'Item name'" "toast_message" should be visible
     And I should see "Item name" in the "[data-region='active-filters']" "css_element"
     When I click on "Preview" "button"
+    # And I pause
     Then the following should exist in the "reportbuilder-table" table:
-      | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path | Sort order | Item name           |
-      | Course 1         | Category 1    | [Default]     | 1                        | [Default]               | 1          |                     |
-      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          | Summative quiz 1    |
-      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          | Summative assign 12 |
-      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          | Summative assign 11 |
-      | Course 1         | Category 1    | Formative     | 2                        | [Default] / Formative   | 3          | Formative assign 13 |
-      | Course 2         | Category 1    | [Default]     | 1                        | [Default]               | 1          | Summative assign 21 |
-      | Course 2         | Category 1    | [Default]     | 1                        | [Default]               | 1          | Formative assign 23 |
-      | Course 2         | Category 1    | [Default]     | 1                        | [Default]               | 1          | Summative assign 22 |
-      | Course 2         | Category 1    | [Default]     | 1                        | [Default]               | 1          | Summative quiz 2    |
-      | Course 2         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          |                     |
-      | Course 2         | Category 1    | Formative     | 2                        | [Default] / Formative   | 3          |                     |
+      | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path  | Sort order | Item name           |
+      | Course 1         | Category 1    | [Default]     | 1                        | [Default]                | 1          |                     |
+      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative    | 2          | Summative quiz 1    |
+      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative    | 2          | Summative assign 12 |
+      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative    | 2          | Summative assign 11 |
+      | Course 1         | Category 1    | Formative     | 2                        | [Default] / Formative    | 3          | Formative assign 13 |
+      | Course 2         | Category 1    | [Default]     | 1                        | [Default]                | 1          |                     |
+      | Course 2         | Category 1    | Summative C2  | 2                        | [Default] / Summative C2 | 2          | Summative quiz 2    |
+      | Course 2         | Category 1    | Summative C2  | 2                        | [Default] / Summative C2 | 2          | Summative assign 22 |
+      | Course 2         | Category 1    | Summative C2  | 2                        | [Default] / Summative C2 | 2          | Summative assign 21 |
+      | Course 2         | Category 1    | Formative C2  | 2                        | [Default] / Formative C2 | 3          | Formative assign 23 |
     When I click on "Filters" "button"
     And I set the following fields in the "Item name" "core_reportbuilder > Filter" to these values:
       | Item name operator | Contains  |
       | Item name value    | Summative |
     And I click on "Apply" "button"
     Then the following should exist in the "reportbuilder-table" table:
-      | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path | Sort order | Item name           |
-      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          | Summative quiz 1    |
-      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          | Summative assign 12 |
-      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          | Summative assign 11 |
-      | Course 2         | Category 1    | [Default]     | 1                        | [Default]               | 1          | Summative assign 21 |
-      | Course 2         | Category 1    | [Default]     | 1                        | [Default]               | 1          | Summative assign 22 |
-      | Course 2         | Category 1    | [Default]     | 1                        | [Default]               | 1          | Summative quiz 2    |
+      | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path  | Sort order | Item name           |
+      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative    | 2          | Summative quiz 1    |
+      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative    | 2          | Summative assign 12 |
+      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative    | 2          | Summative assign 11 |
+      | Course 2         | Category 1    | Summative C2  | 2                        | [Default] / Summative C2 | 2          | Summative quiz 2    |
+      | Course 2         | Category 1    | Summative C2  | 2                        | [Default] / Summative C2 | 2          | Summative assign 22 |
+      | Course 2         | Category 1    | Summative C2  | 2                        | [Default] / Summative C2 | 2          | Summative assign 21 |
     And I set the following fields in the "Item name" "core_reportbuilder > Filter" to these values:
       | Item name operator | Does not contain |
       | Item name value    | Summative        |
     And I click on "Apply" "button"
     Then the following should exist in the "reportbuilder-table" table:
-      | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path | Sort order | Item name           |
-      | Course 1         | Category 1    | Formative     | 2                        | [Default] / Formative   | 3          | Formative assign 13 |
-      | Course 2         | Category 1    | [Default]     | 1                        | [Default]               | 1          | Formative assign 23 |
+      | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path  | Sort order | Item name           |
+      | Course 1         | Category 1    | Formative     | 2                        | [Default] / Formative    | 3          | Formative assign 13 |
+      | Course 2         | Category 1    | Formative C2  | 2                        | [Default] / Formative C2 | 3          | Formative assign 23 |
     And I set the following fields in the "Item name" "core_reportbuilder > Filter" to these values:
       | Item name operator | Is empty |
     And I click on "Apply" "button"
     Then the following should exist in the "reportbuilder-table" table:
       | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path | Sort order | Item name |
       | Course 1         | Category 1    | [Default]     | 1                        | [Default]               | 1          |           |
-      | Course 2         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          |           |
-      | Course 2         | Category 1    | Formative     | 2                        | [Default] / Formative   | 3          |           |
+      | Course 2         | Category 1    | [Default]     | 1                        | [Default]               | 1          |           |
     And I set the following fields in the "Item name" "core_reportbuilder > Filter" to these values:
       | Item name operator | Is not empty |
     And I click on "Apply" "button"
     Then the following should exist in the "reportbuilder-table" table:
-      | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path | Sort order | Item name           |
-      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          | Summative quiz 1    |
-      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          | Summative assign 12 |
-      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative   | 2          | Summative assign 11 |
-      | Course 1         | Category 1    | Formative     | 2                        | [Default] / Formative   | 3          | Formative assign 13 |
-      | Course 2         | Category 1    | [Default]     | 1                        | [Default]               | 1          | Summative assign 21 |
-      | Course 2         | Category 1    | [Default]     | 1                        | [Default]               | 1          | Formative assign 23 |
-      | Course 2         | Category 1    | [Default]     | 1                        | [Default]               | 1          | Summative assign 22 |
-      | Course 2         | Category 1    | [Default]     | 1                        | [Default]               | 1          | Summative quiz 2    |
+      | Course full name | Category name | Category Name | Gradebook Category Depth | Gradebook Category Path  | Sort order | Item name           |
+      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative    | 2          | Summative quiz 1    |
+      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative    | 2          | Summative assign 12 |
+      | Course 1         | Category 1    | Summative     | 2                        | [Default] / Summative    | 2          | Summative assign 11 |
+      | Course 1         | Category 1    | Formative     | 2                        | [Default] / Formative    | 3          | Formative assign 13 |
+      | Course 2         | Category 1    | Summative C2  | 2                        | [Default] / Summative C2 | 2          | Summative quiz 2    |
+      | Course 2         | Category 1    | Summative C2  | 2                        | [Default] / Summative C2 | 2          | Summative assign 22 |
+      | Course 2         | Category 1    | Summative C2  | 2                        | [Default] / Summative C2 | 2          | Summative assign 21 |
+      | Course 2         | Category 1    | Formative C2  | 2                        | [Default] / Formative C2 | 3          | Formative assign 23 |
